@@ -1,0 +1,379 @@
+import { useMemo, useState } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { motion } from "framer-motion";
+import { Download, Mail, MapPin, Users, FileText, Globe, CalendarDays } from "lucide-react";
+
+export default function ConferenceWebsite() {
+  const [page, setPage] = useState("home");
+  const APPS_SCRIPT_URL = "https://docs.google.com/spreadsheets/d/1sdFQO_zLsn0wNmbizqVBRWoObH1UB8wLpLFmidpu7ec/edit?gid=0#gid=0";
+
+  const [submissions, setSubmissions] = useState([]);
+  const [status, setStatus] = useState("");
+
+  const [form, setForm] = useState({
+    name: "",
+    email: "",
+    affiliation: "",
+    title: "",
+    keywords: "",
+    abstract: "",
+  });
+
+  const pages = [
+    { id: "home", label: "Home" },
+    { id: "topics", label: "Topics" },
+    { id: "laspalmas", label: "About Las Palmas" },
+    { id: "organising", label: "Organising Team" },
+    { id: "scientific", label: "Scientific Team" },
+    { id: "abstracts", label: "Submit Abstract" },
+    { id: "howto", label: "How to Publish" },
+  ];
+
+  const organisingTeam = [
+    "Alessandro Indelicato – Chair – Universidad de Las Palmas de Gran Canaria (ULPGC)",
+    "Juan Carlos Martín – Universidad de Las Palmas de Gran Canaria (ULPGC)",
+    "Paula Chirino – Universidad de Las Palmas de Gran Canaria (ULPGC)",
+    "Fernando Medina – Universidad de Las Palmas de Gran Canaria (ULPGC)",
+  ];
+
+  const scientificTeam = [
+    "Alessandro Indelicato – Universidad de Las Palmas de Gran Canaria (ULPGC), Spain",
+    "Juan Carlos Martín – Universidad de Las Palmas de Gran Canaria (ULPGC), Spain",
+    "Elena Ardito – University of Macerata, Italy",
+    "Evelina Juchnevičiūtė – VDU University, Lithuania",
+    "Goda Cicenaite – University of Iceland, Iceland",
+    "Davide Nicola Carnevale – University of Ferrara, Italy",
+  ];
+
+  const topics = [
+    "Climate change and human mobility",
+    "Environmental and climate-induced migration",
+    "Forced displacement and adaptation strategies",
+    "Migration governance and policy frameworks",
+    "Sustainable development and resilience",
+    "Socioeconomic impacts of migration",
+    "Migration, religion, and cultural diversity",
+    "Public opinion, narratives, and political discourse on migration",
+    "Urban versus rural migration dynamics",
+    "Data science, econometrics, and computational approaches to migration",
+  ];
+
+  const csvContent = useMemo(() => {
+    const headers = ["Name", "Email", "Affiliation", "Title", "Keywords", "Abstract"];
+    const rows = submissions.map((s) => [s.name, s.email, s.affiliation, s.title, s.keywords, s.abstract]);
+    return [headers, ...rows]
+      .map((row) => row.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(","))
+      .join("
+");
+  }, [submissions]);
+
+  const downloadCsv = () => {
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", "conference_abstract_submissions.csv");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const submitAbstract = async (e) => {
+    e.preventDefault();
+    if (!form.name || !form.email || !form.affiliation || !form.title || !form.abstract) {
+      setStatus("Please complete all required fields.");
+      return;
+    }
+
+    try {
+      setStatus("Sending submission...");
+
+      const response = await fetch(APPS_SCRIPT_URL, {
+        method: "POST",
+        mode: "cors",
+        headers: {
+          "Content-Type": "text/plain;charset=utf-8",
+        },
+        body: JSON.stringify(form),
+      });
+
+      const result = await response.json();
+
+      if (result.status === "success") {
+        setStatus("Abstract submitted successfully.");
+        setSubmissions((prev) => [form, ...prev]);
+        setForm({ name: "", email: "", affiliation: "", title: "", keywords: "", abstract: "" });
+      } else {
+        setStatus("Submission failed. Please try again.");
+      }
+    } catch (error) {
+      setStatus("Connection error. Check your Google Apps Script URL and deployment settings.");
+    }
+  };
+
+  const Nav = () => (
+    <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/90 backdrop-blur">
+      <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
+        <div>
+          <div className="text-sm font-semibold tracking-wide text-emerald-700">ULPGC · ERUA Workshop</div>
+          <div className="text-lg font-bold text-slate-900">Conference 2026</div>
+        </div>
+        <nav className="hidden gap-2 lg:flex">
+          {pages.map((p) => (
+            <button
+              key={p.id}
+              onClick={() => setPage(p.id)}
+              className={`rounded-full px-4 py-2 text-sm transition ${page === p.id ? "bg-slate-900 text-white" : "text-slate-700 hover:bg-slate-100"}`}
+            >
+              {p.label}
+            </button>
+          ))}
+        </nav>
+      </div>
+    </header>
+  );
+
+  const SectionTitle = ({ icon: Icon, title, subtitle }) => (
+    <div className="mb-8">
+      <div className="mb-3 flex items-center gap-3 text-emerald-700">
+        <Icon className="h-5 w-5" />
+        <span className="text-sm font-semibold uppercase tracking-[0.22em]">Conference 2026</span>
+      </div>
+      <h2 className="text-3xl font-bold text-slate-900 md:text-4xl">{title}</h2>
+      {subtitle && <p className="mt-3 max-w-3xl text-base leading-7 text-slate-600">{subtitle}</p>}
+    </div>
+  );
+
+  const HomePage = () => (
+    <div>
+      <section className="bg-gradient-to-br from-sky-950 via-blue-900 to-emerald-800 text-white">
+        <div className="mx-auto grid max-w-7xl gap-10 px-6 py-20 lg:grid-cols-2 lg:items-center">
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
+            <div className="inline-flex rounded-full bg-white/15 px-4 py-2 text-sm font-medium backdrop-blur">
+              Migration, Climate and Social Transformation Conference 2026
+            </div>
+            <h1 className="mt-6 text-4xl font-bold leading-tight md:text-6xl">
+              Climate Change, Environmental Migration and Sustainable Development
+            </h1>
+            <p className="mt-6 max-w-2xl text-lg leading-8 text-slate-100">
+              An international conference in Las Palmas de Gran Canaria bringing together researchers, policymakers and practitioners to discuss climate migration, governance, social change and interdisciplinary responses.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-4">
+              <Button className="rounded-2xl" onClick={() => setPage("abstracts")}>Submit Abstract</Button>
+              <Button variant="outline" className="rounded-2xl border-white bg-transparent text-white hover:bg-white hover:text-slate-900" onClick={() => setPage("howto")}>How to publish the site</Button>
+            </div>
+            <div className="mt-8 grid gap-4 sm:grid-cols-3">
+              <Card className="rounded-3xl border-white/15 bg-white/10 text-white shadow-none">
+                <CardContent className="p-5">
+                  <CalendarDays className="mb-2 h-5 w-5" />
+                  <div className="font-semibold">Dates</div>
+                  <div className="text-sm text-slate-100">5–6 December 2026</div>
+                </CardContent>
+              </Card>
+              <Card className="rounded-3xl border-white/15 bg-white/10 text-white shadow-none">
+                <CardContent className="p-5">
+                  <MapPin className="mb-2 h-5 w-5" />
+                  <div className="font-semibold">Location</div>
+                  <div className="text-sm text-slate-100">Las Palmas de Gran Canaria</div>
+                </CardContent>
+              </Card>
+              <Card className="rounded-3xl border-white/15 bg-white/10 text-white shadow-none">
+                <CardContent className="p-5">
+                  <Users className="mb-2 h-5 w-5" />
+                  <div className="font-semibold">Format</div>
+                  <div className="text-sm text-slate-100">International 2-day workshop</div>
+                </CardContent>
+              </Card>
+            </div>
+          </motion.div>
+
+          <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }}>
+            <Card className="rounded-[2rem] border-white/10 bg-white/10 text-white shadow-2xl backdrop-blur-xl">
+              <CardContent className="p-8">
+                <h3 className="text-2xl font-bold">Key Information</h3>
+                <div className="mt-6 space-y-4 text-slate-100">
+                  <p><strong>Organised by:</strong> Universidad de Las Palmas de Gran Canaria (ULPGC)</p>
+                  <p><strong>Framework:</strong> ERUA collaborative workshop</p>
+                  <p><strong>Publication track:</strong> Springer Special Issue on “Migration, Social Change, and Policy Responses in a Global Society”</p>
+                  <p><strong>Abstract deadline:</strong> 15 June 2026</p>
+                  <p><strong>Notification:</strong> 30 June 2026</p>
+                  <p><strong>Contact:</strong> alessandro.indelicato@ulpgc.es</p>
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-6 py-16">
+        <SectionTitle
+          icon={Globe}
+          title="About the conference"
+          subtitle="The event is designed as a high-quality interdisciplinary meeting focused on migration, climate change, legal frameworks, economic impacts, religion, identity and social dynamics."
+        />
+        <div className="grid gap-6 lg:grid-cols-3">
+          <Card className="rounded-3xl"><CardContent className="p-7"><h3 className="text-xl font-semibold">Objectives</h3><p className="mt-3 leading-7 text-slate-600">Foster interdisciplinary dialogue, strengthen collaboration within ERUA, generate high-quality academic outputs and build an international research network.</p></CardContent></Card>
+          <Card className="rounded-3xl"><CardContent className="p-7"><h3 className="text-xl font-semibold">Structure</h3><p className="mt-3 leading-7 text-slate-600">Two days with keynote lectures, parallel sessions, thematic panels, a special publication panel and a final roundtable on Europe and future migration challenges.</p></CardContent></Card>
+          <Card className="rounded-3xl"><CardContent className="p-7"><h3 className="text-xl font-semibold">Outputs</h3><p className="mt-3 leading-7 text-slate-600">Selected papers will be invited to submit to a Springer special issue, while the conference also supports future networking and collaborative project development.</p></CardContent></Card>
+        </div>
+      </section>
+    </div>
+  );
+
+  const TopicsPage = () => (
+    <section className="mx-auto max-w-7xl px-6 py-16">
+      <SectionTitle icon={FileText} title="Conference topics" subtitle="The conference welcomes theoretical, empirical and policy-oriented contributions across the following themes." />
+      <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+        {topics.map((topic) => (
+          <motion.div key={topic} whileHover={{ y: -4 }}>
+            <Card className="h-full rounded-3xl border-slate-200">
+              <CardContent className="p-7">
+                <div className="text-lg font-semibold text-slate-900">{topic}</div>
+              </CardContent>
+            </Card>
+          </motion.div>
+        ))}
+      </div>
+    </section>
+  );
+
+  const LasPalmasPage = () => (
+    <section className="mx-auto max-w-7xl px-6 py-16">
+      <SectionTitle icon={MapPin} title="About Las Palmas de Gran Canaria" subtitle="A strong host city for an international conference, combining academic infrastructure, accessibility and a distinctive Atlantic setting." />
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card className="rounded-3xl">
+          <CardContent className="p-8">
+            <h3 className="text-2xl font-semibold">Why Las Palmas?</h3>
+            <div className="mt-4 space-y-4 leading-7 text-slate-600">
+              <p>Las Palmas de Gran Canaria is one of the main urban centres of the Atlantic and offers a strong setting for international dialogue on migration, sustainability and Europe–Africa connections.</p>
+              <p>The city is known for Las Canteras beach, described by the official Gran Canaria tourism site as one of the major city beaches among Spanish capitals, and for the historic district of Vegueta, which contains some of the city’s best-known heritage buildings.</p>
+              <p>ULPGC presents itself as the official University of Las Palmas de Gran Canaria and regularly hosts international academic events, making it a credible institutional venue for the conference.</p>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="rounded-3xl bg-slate-900 text-white">
+          <CardContent className="p-8">
+            <h3 className="text-2xl font-semibold">Practical visitor info</h3>
+            <ul className="mt-4 space-y-4 text-slate-200">
+              <li>• Mild climate in December and strong international appeal.</li>
+              <li>• Wide range of hotels, restaurants and visitor services.</li>
+              <li>• Tourist information offices are available across the island.</li>
+              <li>• Excellent setting for combining academic sessions with networking and cultural activities.</li>
+            </ul>
+          </CardContent>
+        </Card>
+      </div>
+    </section>
+  );
+
+  const TeamPage = ({ title, subtitle, members, icon: Icon }) => (
+    <section className="mx-auto max-w-7xl px-6 py-16">
+      <SectionTitle icon={Icon} title={title} subtitle={subtitle} />
+      <div className="grid gap-5 md:grid-cols-2">
+        {members.map((member) => (
+          <Card key={member} className="rounded-3xl">
+            <CardContent className="p-7">
+              <div className="text-lg font-semibold text-slate-900">{member}</div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </section>
+  );
+
+  const AbstractPage = () => (
+    <section className="mx-auto max-w-7xl px-6 py-16">
+      <SectionTitle icon={Mail} title="Submit your abstract" subtitle="This version is ready to connect to Google Sheets through Google Apps Script, so each abstract can be saved in a real spreadsheet and exported to Excel." />
+      <div className="grid gap-8 lg:grid-cols-2">
+        <Card className="rounded-3xl">
+          <CardContent className="p-8">
+            <form className="space-y-4" onSubmit={submitAbstract}>
+              <Input placeholder="Full name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+              <Input placeholder="Email" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+              <Input placeholder="Affiliation" value={form.affiliation} onChange={(e) => setForm({ ...form, affiliation: e.target.value })} />
+              <Input placeholder="Title of abstract" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+              <Input placeholder="Keywords" value={form.keywords} onChange={(e) => setForm({ ...form, keywords: e.target.value })} />
+              <Textarea placeholder="Paste the abstract here" className="min-h-[180px]" value={form.abstract} onChange={(e) => setForm({ ...form, abstract: e.target.value })} />
+              <div className="flex flex-wrap gap-3">
+                <Button type="submit" className="rounded-2xl">Send to Google Sheets</Button>
+                <Button type="button" variant="outline" className="rounded-2xl" onClick={downloadCsv}>
+                  <Download className="mr-2 h-4 w-4" />Download local CSV preview
+                </Button>
+              </div>
+              {status && <p className="text-sm text-slate-600">{status}</p>}
+            </form>
+          </CardContent>
+        </Card>
+
+        <Card className="rounded-3xl">
+          <CardContent className="p-8">
+            <h3 className="text-2xl font-semibold">Latest local preview</h3>
+            <div className="mt-5 space-y-4">
+              {submissions.map((s, idx) => (
+                <div key={`${s.email}-${idx}`} className="rounded-2xl border border-slate-200 p-4">
+                  <div className="font-semibold">{s.title}</div>
+                  <div className="mt-1 text-sm text-slate-600">{s.name} · {s.affiliation}</div>
+                  <div className="mt-2 text-sm text-slate-500">{s.email}</div>
+                  <div className="mt-2 text-sm text-slate-600">{s.keywords}</div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </section>
+  );
+
+  const HowToPage = () => (
+    <section className="mx-auto max-w-5xl px-6 py-16">
+      <SectionTitle icon={Globe} title="Step by step to create and publish the website" subtitle="A simple workflow so you can turn this demo into a real conference website." />
+      <div className="space-y-5">
+        {[
+          ["1. Create the project", "Open a React/Next.js project or use Vercel. Copy this full code into the main page component."],
+          ["2. Replace the provisional content", "Update dates, venue, logos, colours, committees, submission link and final conference programme."],
+          ["3. Create a Google Sheet", "Create a sheet called Abstracts and add the columns Name, Email, Affiliation, Title, Keywords, Abstract, Timestamp."],
+          ["4. Create a Google Apps Script web app", "Open Extensions > Apps Script from the sheet, paste the server code, and deploy it as a web app with access for anyone with the link."],
+          ["5. Paste the web app URL in the site code", "Replace APPS_SCRIPT_URL with your deployed Google Apps Script URL so the form sends data to the sheet."],
+          ["4. Upload logos and images", "Add ULPGC, ERUA and sponsor logos, plus a header image of Las Palmas or the venue."],
+          ["5. Buy or connect a domain", "Use a custom domain such as conference.ulpgc.es or a dedicated event domain."],
+          ["6. Publish on Vercel or Netlify", "Push the code to GitHub, import the repository into Vercel or Netlify, and click deploy."],
+          ["7. Test the site", "Check mobile view, desktop view, buttons, form submission and CSV download before sharing the URL."],
+          ["8. Add a real abstract workflow", "If you want, replace the local form with a real upload system and admin panel for managing accepted abstracts."],
+        ].map(([title, body]) => (
+          <Card key={title} className="rounded-3xl">
+            <CardContent className="p-7">
+              <h3 className="text-xl font-semibold text-slate-900">{title}</h3>
+              <p className="mt-3 leading-7 text-slate-600">{body}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </section>
+  );
+
+  const Footer = () => (
+    <footer className="border-t border-slate-200 bg-white">
+      <div className="mx-auto max-w-7xl px-6 py-8 text-sm text-slate-500">
+        Climate Change, Environmental Migration and Sustainable Development · ULPGC · ERUA Workshop · alessandro.indelicato@ulpgc.es
+      </div>
+    </footer>
+  );
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900">
+      <Nav />
+      {page === "home" && <HomePage />}
+      {page === "topics" && <TopicsPage />}
+      {page === "laspalmas" && <LasPalmasPage />}
+      {page === "organising" && <TeamPage title="Organising Team" subtitle="Conference planning, communication, logistics and coordination." members={organisingTeam} icon={Users} />}
+      {page === "scientific" && <TeamPage title="Scientific Team" subtitle="Scientific quality, abstract evaluation and programme design." members={scientificTeam} icon={Users} />}
+      {page === "abstracts" && <AbstractPage />}
+      {page === "howto" && <HowToPage />}
+      <Footer />
+    </div>
+  );
+}
